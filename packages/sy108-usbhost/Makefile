@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sy108-usbhost
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=GPL-3.0-or-later
 
 include $(INCLUDE_DIR)/package.mk
@@ -11,7 +11,9 @@ define Package/sy108-usbhost
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=UDX710 第二 USB 控制器（Host）配置与状态
-  DEPENDS:=+kmod-usb-net-cdc-ncm +kmod-usb-net-rndis +r8152-firmware
+  # 无用户态依赖：Host 与 NCM 所需的 dwc3 / xhci-hcd / cdc_ncm / r8152
+  # 都由内核镜像（target/linux/sprd/udx710/config-7.3）内建提供，
+  # 不再依赖 kmod-* 包，避免在只带内建驱动的系统上无法安装。
 endef
 
 define Package/sy108-usbhost/description
