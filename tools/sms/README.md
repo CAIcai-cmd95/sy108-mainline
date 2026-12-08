@@ -16,8 +16,8 @@
 uci set smsfwd.main.enabled=1
 uci set smsfwd.main.dev=/dev/wwan0at0
 uci set smsfwd.main.hook=<机器人 webhook>
- uci set smsfwd.main.keep=40
-u ci set smsfwd.main.interval=10
+uci set smsfwd.main.keep=40
+uci set smsfwd.main.interval=10
 uci set smsfwd.main.waitpolls=30
 uci commit smsfwd
 ```
