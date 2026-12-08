@@ -188,14 +188,11 @@ def main():
             if now - int(first) < waitsec:
                 log(f"long sms waiting {cnt}/{tot} {grp} ({now - int(first)}s/{waitsec}s)")
                 continue
-            log(f"long sms timeout {cnt}/{tot} {grp}, forwarding partial")
-            ok, resp = push(hook, sender, scts, text + f"（长短信仅收到 {cnt}/{tot} 段）")
-            if ok:
-                seen.add(ckey)
-                done.add(grp)
-                pend.pop(grp, None)
-            else:
-                log(f"push failed {grp} resp={resp}")
+            # 缺段等满 waitsec 仍不齐：静默丢弃（只记日志，不推残段）
+            log(f"long sms dropped {grp} parts={cnt}/{tot} at={scts} waited={waitsec}s")
+            seen.add(ckey)
+            done.add(grp)
+            pend.pop(grp, None)
             continue
 
         ok, resp = push(hook, sender, scts, text)
