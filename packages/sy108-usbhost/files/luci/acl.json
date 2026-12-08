@@ -1,0 +1,17 @@
+{
+	"luci-app-sy108-usbhost": {
+		"description": "Grant access to SY108 USB host status",
+		"read": {
+			"uci": [ "sy108usbhost" ],
+			"file": {
+				"exec": { "/usr/sbin/sy108-usbhost": [ "status" ] }
+			}
+		},
+		"write": {
+			"uci": [ "sy108usbhost" ],
+			"file": {
+				"exec": { "/etc/init.d/sy108usbhost": [ "restart" ] }
+			}
+		}
+	}
+}
