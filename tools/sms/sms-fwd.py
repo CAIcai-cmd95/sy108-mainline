@@ -6,12 +6,6 @@
   sms-fwd.py           正常跑一轮
   sms-fwd.py seed      把当前 modem 里的短信全部标记已读（不推送）
   DRYRUN=1 sms-fwd.py  干跑，只打印将推送的分组
-
-要点：
-  * 文本由自己解 PDU（UCS2 / GSM7），自己剥 UDH，所以不会把 6 字节 UDH 当字符。
-  * DONE 用 发件人|ref|总段 精确匹配，同一组推过就不再推 —— 解决"下午的消息刚才还在推"。
-  * SEEN 用 发件人|正文 md5，与时间戳无关，避免时间戳抖动造成重复。
-  * 不完整的分组按墙钟时间等（默认 600 秒），超时才带"仅收到 X/Y 段"发一次，之后同样记 DONE。
 """
 import hashlib
 import json
@@ -54,8 +48,14 @@ def write_lines(path, lines):
 
 
 def collect(dev):
-    raw = subprocess.run(["/usr/bin/sms-at", dev, "raw", "AT+CMGL=1"],
-                         capture_output=True, text=True, timeout=60).stdout
+    # 强制 PDU 模式：文本模式(CMGF=1)下 AT+CMGL 会回 +CMS ERROR: 302，一条都读不到
+    subprocess.run(["/usr/bin/sms-at", dev, "raw", "AT+CMGF=0"],
+                   capture_output=True, text=True, timeout=30)
+    # 未读(0) 必须一起读：只读已读(1) 会漏掉刚进来的短信
+    raw = ""
+    for st in ("0", "1"):
+        raw += subprocess.run(["/usr/bin/sms-at", dev, "raw", "AT+CMGL=" + st],
+                              capture_output=True, text=True, timeout=60).stdout
     idx, out = None, []
     for line in raw.replace("\r", "").split("\n"):
         if line.startswith("+CMGL:"):
@@ -81,7 +81,12 @@ def group(recs):
             tot_i, seq_i = int(tot), int(seq)
         except ValueError:
             tot_i, seq_i = 1, 1
-        key = (sender, ref, tot_i)
+        if ref != "-":
+            key = (sender, ref, tot_i)
+        else:
+            # 单条短信没有 ref，若按 (sender,"-",1) 归组会把同一发件人的多条普通短信
+            # 塞进同一组、只留下第一条正文，所以按正文哈希各自成组
+            key = (sender, "#" + hashlib.md5(text.encode()).hexdigest()[:8], 1)
         g = gs.setdefault(key, {"scts": scts, "parts": {}, "idxs": [], "tot": tot_i})
         g["parts"].setdefault(seq_i, text)
         g["idxs"].append(idx)
