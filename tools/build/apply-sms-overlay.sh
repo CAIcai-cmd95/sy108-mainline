@@ -38,4 +38,4 @@ EOF
 fi
 
 echo "已装入 $DST："
-find "$DST" -type f \\( -name 'sms-fwd*' -o -name 'sms-merge.awk' -o -name 'smsfwd' \\) | sed 's/^/  /'
+find "$DST" -type f \( -name 'sms-fwd*' -o -name 'sms-merge.awk' -o -name 'smsfwd' \) | sed 's/^/  /'
