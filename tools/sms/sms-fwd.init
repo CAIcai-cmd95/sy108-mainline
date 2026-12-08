@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+START=99
+STOP=10
+USE_PROCD=1
+
+start_service() {
+	uci -q get smsfwd.main.enabled | grep -q '^0$' && return 0
+	# 只在首次安装（seen 不存在）时 seed，避免每次开机把停机期间收到的短信全部标成已读
+	[ -s /etc/smsfwd.seen ] || /usr/bin/sms-fwd.sh seed
+	procd_open_instance
+	procd_set_param command /bin/sh -c 'while :; do /usr/bin/sms-fwd.sh; sleep $(uci -q get smsfwd.main.interval || echo 10); done'
+	procd_set_param respawn 3600 5 0
+	procd_close_instance
+}
+
+stop_service() {
+	killall -q sms-fwd.sh 2>/dev/null
+	rm -rf /var/run/sms-fwd.lock
+}
